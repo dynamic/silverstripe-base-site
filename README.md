@@ -13,7 +13,6 @@ Base page types and extensions for SilverStripe websites
 
 * PHP: ^8.3
 * axllent/silverstripe-email-obfuscator: ^2
-* axllent/silverstripe-scaled-uploads: ^2.1
 * dnadesign/silverstripe-elemental: ^6
 * dynamic/silverstripe-site-tools: ^6
 * jonom/silverstripe-betternavigator: ^7
@@ -38,7 +37,6 @@ Base page types and extensions for SilverStripe websites
 - **Accessibility Features**: Built-in accessibility enhancements
 - **Better Navigation**: Enhanced CMS navigation via jonom/betternavigator
 - **Email Obfuscation**: Protected email links from spam bots
-- **Image Optimization**: Automatic scaled uploads for performance
 
 ## Maintainers
 
