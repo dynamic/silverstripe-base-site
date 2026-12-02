@@ -13,7 +13,6 @@ Base page types and extensions for SilverStripe websites
 
 * PHP: ^8.3
 * axllent/silverstripe-email-obfuscator: ^2
-* axllent/silverstripe-scaled-uploads: ^2.1
 * dnadesign/silverstripe-elemental: ^6
 * dynamic/silverstripe-site-tools: ^6
 * jonom/silverstripe-betternavigator: ^7
@@ -39,12 +38,10 @@ Base page types and extensions for SilverStripe websites
 - **CMS Field Organization**: Reorders CMS fields for a more logical editing experience
 - **Better Navigation**: Enhanced CMS navigation via jonom/betternavigator
 - **Email Obfuscation**: Protected email links from spam bots
-- **Image Optimization**: Automatic scaled uploads for performance
 
 ## Configuration
 
 - `Dynamic\Base\Model\SocialLink.social_channels` / `.social_icons` / `.default_icon` — the supported social platforms and their Bootstrap Icons mapping (see `_config/social-channels.yml`)
-- `Axllent\ScaledUploads\ScaledUploads.max_width` / `.max_height` — maximum dimensions for uploaded images (see `_config/scaled-uploads.yml`)
 
 ## Documentation
 
