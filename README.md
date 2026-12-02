@@ -14,7 +14,6 @@ Base page types for SilverStripe websites
 
 * SilverStripe ^5
 * axllent/silverstripe-email-obfuscator ^2.0
-* axllent/silverstripe-scaled-uploads ^2.1
 * dnadesign/silverstripe-elemental ^5.0
 * dynamic/silverstripe-site-tools ^4
 * jonom/silverstripe-betternavigator ^6
