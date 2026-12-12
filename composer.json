@@ -17,13 +17,15 @@
         "php": "^8.3",
         "axllent/silverstripe-email-obfuscator": "^2",
         "dnadesign/silverstripe-elemental": "^6",
-        "dynamic/silverstripe-site-tools": "^6",
+        "dynamic/silverstripe-site-tools": "^7",
         "jonom/silverstripe-betternavigator": "^7",
         "jonom/silverstripe-text-target-length": "^2",
         "silverstripe/linkfield": "^5.0",
         "silverstripe/recipe-cms": "^6",
         "silverstripe/sharedraftcontent": "^4",
+        "symbiote/silverstripe-gridfieldextensions": "^5",
         "tractorcow/silverstripe-robots": "^5",
+        "unclecheese/display-logic": "^4",
         "wilr/silverstripe-googlesitemaps": "^4"
     },
     "require-dev": {

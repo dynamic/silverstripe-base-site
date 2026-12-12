@@ -14,13 +14,15 @@ Base page types and extensions for SilverStripe websites
 * PHP: ^8.3
 * axllent/silverstripe-email-obfuscator: ^2
 * dnadesign/silverstripe-elemental: ^6
-* dynamic/silverstripe-site-tools: ^6
+* dynamic/silverstripe-site-tools: ^7
 * jonom/silverstripe-betternavigator: ^7
 * jonom/silverstripe-text-target-length: ^2
 * silverstripe/linkfield: ^5.0
 * silverstripe/recipe-cms: ^6
 * silverstripe/sharedraftcontent: ^4
+* symbiote/silverstripe-gridfieldextensions: ^5
 * tractorcow/silverstripe-robots: ^5
+* unclecheese/display-logic: ^4
 * wilr/silverstripe-googlesitemaps: ^4
 
 ## Installation
@@ -49,6 +51,32 @@ Base page types and extensions for SilverStripe websites
 - [Social Links](docs/SocialLinks.md)
 
 ## Upgrading
+
+### Requires `dynamic/silverstripe-site-tools` `^7`
+
+9.0.0 requires site-tools `^7`, which no longer installs with site-tools 6.x. Site-tools 7
+removes the classes deprecated in its 6.1.0 release, and the two composer requirements that
+went with them:
+
+- `Dynamic\SiteTools\Extension\ElementListLayoutExtension`
+- `Dynamic\SiteTools\Extension\PrevNextExtension`
+- `Dynamic\SiteTools\Traits\OutputTrait`
+- `Dynamic\SiteTools\Traits\YieldTrait`
+- `unclecheese/display-logic`
+- `symbiote/silverstripe-gridfieldextensions`
+
+Base-site uses two of those packages itself, so 9.0.0 requires them directly instead of
+relying on site-tools to bring them in:
+
+- `unclecheese/display-logic` - `TemplateDataExtension` hides the logo `UploadField`s with
+  `hideUnless()`.
+- `symbiote/silverstripe-gridfieldextensions` - `TemplateDataExtension`, `NavigationColumn`
+  and `NavigationGroup` use `GridFieldOrderableRows`, and `NavigationGroup` also uses
+  `GridFieldAddExistingSearchButton`. It also arrives through
+  `dnadesign/silverstripe-elemental`, which base-site requires.
+
+Sites that referenced any of the removed site-tools classes must drop those references when
+they move to site-tools 7.
 
 ### `SearchContent` is gone from `SeoExtension`
 
