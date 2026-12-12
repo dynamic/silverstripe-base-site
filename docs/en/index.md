@@ -60,7 +60,10 @@ Base site ships `Dynamic\Base\Page\SearchPage`, a page type that renders search 
 
 Footer navigation is a two-level chain: `SiteConfig` has many `NavigationColumn`s, each of
 which has many `NavigationGroup`s, and each group owns its `NavigationLinks`
-(`silverstripe/linkfield` `Link` records, which are versioned).
+(`silverstripe/linkfield` `Link` records, which are versioned). `SiteConfig` owns its columns and
+each column owns its groups, so `publishRecursive()` on `SiteConfig` or on a column reaches every
+footer link beneath it (in the Draft reading mode; in the default Live mode a draft-only link is not
+found).
 
 Permissions on footer links are open. `NavigationGroup::canEdit()` returns `true` for every member,
 including none, and a `linkfield` `Link` resolves `canPublish()` through `canEdit()` to its owner -
@@ -71,6 +74,18 @@ overriding `NavigationGroup::canEdit()` in a descendant class: the publish check
 without consulting `extendedCan()`, so an Extension cannot override it either. Requiring a specific
 permission there is tracked as dynamic/silverstripe-base-site#211. The control that matters today is
 that the footer GridField sits under Site Settings.
+
+That override restricts the paths that ask the link, not every path that publishes it. A Site
+Settings save or a column save runs core's `publishRecursive()` down the `$owns` chain, which never
+calls `canPublish()`, so it publishes the draft links of every group beneath it, including groups
+the saving member cannot edit. With a restricted subclass, an editor who can edit Site Settings but
+not a given group still takes that group's draft links live by saving Settings for any reason. As
+shipped this grants nothing new: `NavigationGroup::canEdit()` returns `true` for everyone, and the
+logos, social links and utility links already publish the same way on a Settings save (see
+[Publishing on save](#publishing-on-save)). A project that restricts groups and needs the
+restriction to hold on those saves must also keep the cascade from reaching its groups, i.e. drop
+the `NavigationColumns` or `NavigationGroups` ownership described above, which returns modal-only
+link edits to needing a group save.
 
 Site-owned links are different - `SocialLink`s and the logos sit under `SiteConfig`, whose
 permissions are restrictive, so there the gate in
@@ -85,12 +100,15 @@ see [Publishing on save](#publishing-on-save) and [SocialLinks.md](../SocialLink
 `Dynamic\Base\Traits\PublishesOwnedRecords` publishes each owned link itself and checks
 `canPublish()` for each one.
 
-Links handled through the link modal are the exception, and there the manual step is still real:
-`LinkFieldController::save()` writes the `Link` and then writes the owner only when the owner
-relation is a `has_one`, and reordering (`linkSort()`) writes the `Link` alone, so for the
-`has_many` `NavigationLinks` relation nothing saves the group at that moment. Save the group's own
-detail form - or let anything else write it later - and the link goes live then; close the modal
-without saving the group and the link stays in draft, with no warning and nothing in the logs.
+Links handled through the link modal go live on the next save of Site Settings, of the column
+or of the group. `LinkFieldController::save()` writes the `Link` and then writes the owner only
+when the owner relation is a `has_one`, and reordering (`linkSort()`) writes the `Link` alone, so
+for the `has_many` `NavigationLinks` relation nothing saves the group at that moment, and the link
+stays in draft until one of those saves. A Settings save or a column detail-form save reaches it
+through core's `publishRecursive()` walk down the `$owns` chain; a group save reaches it through
+the group's own hook as well. A `write()` on `SiteConfig` or on a column from code does not: the
+trait publishes one level of `$owns` and skips the unversioned columns, and a column has no write
+hook.
 
 A link to a page publishes the link, not its target. A `SiteTreeLink` declares no `$owns` of its
 own - its effective list holds only the `FileTracking` entry every `DataObject` inherits - so the
@@ -104,11 +122,11 @@ Otherwise a file that Asset Admin holds in draft, added to a group and saved, le
 live while the `File` stays in draft, so on the live site `FileLink::getURL()` finds no file and
 renders that footer entry with an empty `href`, with nothing logged.
 
-Saving a `NavigationColumn` publishes nothing, because `NavigationColumn` has no publish hook at
-all: it does not use the trait and declares no write hook. Its effective `$owns` is only
-`FileTracking` (contributed by `silverstripe/assets`' `FileLinkTracking`, which is applied to
-every `DataObject`), so adding `NavigationGroups` to it would not make column saves cascade
-either - the hook would have to be added, and links are edited on the group, not the column.
+A `NavigationColumn` owns its `NavigationGroups`. It has no publish hook of its own: it does not
+use the trait and declares no write hook, so a `write()` on a column from code publishes nothing.
+A CMS save of a column does publish its groups' links, because every `DataObject` gets
+`VersionedGridFieldItemRequest`, whose `saveFormIntoRecord()` calls `publishRecursive()` on a
+record that is not versioned.
 
 A publish failure on one link - any `\Exception` raised while publishing it, e.g. a validation
 failure - is logged and blocks neither the group's save nor its sibling links; check the logs if
@@ -152,8 +170,9 @@ On Silverstripe CMS 6.3+, Files > Edit image saves the edited logo as a draft of
 
 ## Publishing on save
 
-`SiteConfig` and `NavigationGroup` are not versioned, so the records they own (social and utility
-links, logos, footer links) are published for them when they are saved. Two things do that.
+`SiteConfig`, `NavigationColumn` and `NavigationGroup` are not versioned, so the records they own
+(social and utility links, logos, footer links) are published for them when they are saved. Two
+things do that.
 
 - **Core, on a CMS save.** `silverstripe/versioned` publishes an unversioned record's owned records
   after the CMS saves it, with no `canPublish()` check. A save from an admin section, Site Settings
@@ -165,7 +184,9 @@ links, logos, footer links) are published for them when they are saved. Two thin
   and whose GridField sets no item request class of its own.
   Both call `publishRecursive()` on the saved record.
 - **This module, on every write.** `Dynamic\Base\Traits\PublishesOwnedRecords` publishes from the
-  owner's own write hooks, so a write from code (a BuildTask, a deploy script) publishes too. It checks
+  write hooks of `SiteConfig` and `NavigationGroup`, so a write from code (a BuildTask, a deploy
+  script) publishes too. It publishes the versioned records each one owns directly, so it does not
+  reach footer links from `SiteConfig`, and `NavigationColumn` has no such hook. It checks
   `canPublish()` on each record and leaves a denied record in draft with a "Skipped publishing ... left
   in draft" warning.
 

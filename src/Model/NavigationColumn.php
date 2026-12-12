@@ -62,6 +62,27 @@ class NavigationColumn extends DataObject
     );
 
     /**
+     * Owning its groups lets publishRecursive() on the column, or on a SiteConfig that owns its
+     * columns, reach each group's NavigationLinks through NavigationGroup's own $owns.
+     *
+     * @var array
+     */
+    private static array $owns = [
+        'NavigationGroups',
+    ];
+
+    /**
+     * Pinned so owning NavigationGroups does not make duplicate() copy them: with this left empty,
+     * RecursivePublishable::onBeforeDuplicate() falls back to the has_many/many_many entries of
+     * $owns. FileTracking is what that fallback produced before the column owned its groups.
+     *
+     * @var array
+     */
+    private static array $cascade_duplicates = [
+        'FileTracking',
+    ];
+
+    /**
      * Deleting a column deletes its groups; each group's onBeforeDelete() archives its links.
      *
      * @var array

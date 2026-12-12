@@ -61,6 +61,10 @@ class TemplateDataExtension extends Extension
     ];
 
     /**
+     * NavigationColumns is owned so publishRecursive() after a Site Settings save walks
+     * SiteConfig > NavigationColumn > NavigationGroup > NavigationLinks and publishes a footer
+     * link edited only in the link modal, which writes the Link alone.
+     *
      * @var array
      */
     private static array $owns = [
@@ -68,6 +72,20 @@ class TemplateDataExtension extends Extension
         'LogoRetina',
         'UtilityLinks',
         'SocialLinks',
+        'NavigationColumns',
+    ];
+
+    /**
+     * Pinned so owning NavigationColumns does not make duplicate() copy them: with this left
+     * empty, RecursivePublishable::onBeforeDuplicate() falls back to the has_many/many_many
+     * entries of $owns. These are what that fallback produced before SiteConfig owned its columns.
+     *
+     * @var array
+     */
+    private static array $cascade_duplicates = [
+        'FileTracking',
+        'SocialLinks',
+        'UtilityLinks',
     ];
 
     /**
@@ -138,10 +156,13 @@ class TemplateDataExtension extends Extension
 
     /**
      * SiteConfig itself isn't versioned, so the `$owns` ownership declaration above cascades a
-     * publish to its owned records (Logo, LogoRetina, SocialLinks, UtilityLinks are all
-     * Versioned) only when something calls publishRecursive() on it: core does after a CMS save,
-     * nothing does for a write() from code. Publish them on every write so writes from code
-     * (BuildTasks, deploy scripts) go live too.
+     * publish to its owned records only when something calls publishRecursive() on it: core does
+     * after a CMS save, nothing does for a write() from code. Publish them on every write so writes
+     * from code (BuildTasks, deploy scripts) go live too.
+     *
+     * That write-time publish covers the Versioned records owned directly (Logo, LogoRetina,
+     * SocialLinks, UtilityLinks). NavigationColumns are not versioned, so the trait skips them and
+     * does not reach the footer links beneath them; only publishRecursive() walks that chain.
      *
      * @return void
      */
