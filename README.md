@@ -78,8 +78,8 @@ can rebuild the whole table, so take a backup and run it in a maintenance window
 
 This removal breaks public API for anyone still using it: templates printing
 `$SearchContent` and ORM filters on that field stop working.
-Calls to `seoContentFields()` are deprecated and return an empty list, and
-`generateElementPreview()` is deprecated; both are removed in 9.0.0.
+9.0.0 removes `SeoExtension::seoContentFields()` and `generateElementPreview()`
+(deprecated in 8.1.0) and the unused `generateMetaDescription()`, with no replacement.
 
 ## Maintainers
 
