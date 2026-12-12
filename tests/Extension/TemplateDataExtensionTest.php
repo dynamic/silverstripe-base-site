@@ -1493,11 +1493,11 @@ class TemplateDataExtensionTest extends SapphireTest
      * #229: a footer link edited only in the link modal goes live on the next Site Settings save.
      *
      * LinkFieldController::save() writes a has_many Link alone, so nothing writes the group and
-     * the group's own publish hook never runs. The Settings save is what remains: core calls
-     * publishRecursive() on SiteConfig after it, and that walk reaches the link only through
-     * SiteConfig > NavigationColumns > NavigationGroups > NavigationLinks, every step an $owns
-     * entry. A plain write() from code does not reach it: the trait publishes one level of $owns
-     * and skips the unversioned columns.
+     * the group's own publish hook never runs. The Settings save is what remains: core's
+     * RecursivePublishableHandler::onAfterSave() calls publishRecursive() on SiteConfig after it,
+     * and that walk reaches the link only through SiteConfig > NavigationColumns >
+     * NavigationGroups > NavigationLinks, every step an $owns entry. A plain write() from code
+     * does not reach it: the trait publishes one level of $owns and skips the unversioned columns.
      */
     public function testSettingsSavePublishesFooterLinkEditedOnlyInModal(): void
     {
@@ -1528,8 +1528,9 @@ class TemplateDataExtensionTest extends SapphireTest
             'A SiteConfig write() from code publishes one level of $owns and does not reach footer links.'
         );
 
-        // What RecursivePublishableHandler::onAfterSave() calls after a Site Settings save.
-        $siteConfig->publishRecursive();
+        // What LeftAndMain::save() does after the write: RecursivePublishableHandler::onAfterSave()
+        // calls publishRecursive() on the unversioned SiteConfig.
+        (new SiteConfigLeftAndMain())->extend('onAfterSave', $siteConfig);
 
         $this->assertTrue($link->isPublished(), 'The Settings save publishes the modal-only footer link.');
     }
