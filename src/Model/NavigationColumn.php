@@ -62,6 +62,15 @@ class NavigationColumn extends DataObject
     );
 
     /**
+     * Deleting a column deletes its groups; each group's onBeforeDelete() archives its links.
+     *
+     * @var array
+     */
+    private static array $cascade_deletes = [
+        'NavigationGroups',
+    ];
+
+    /**
      * @var array
      */
     private static $summary_fields = [

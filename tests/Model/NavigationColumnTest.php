@@ -6,10 +6,12 @@ use Dynamic\Base\Model\NavigationColumn;
 use Dynamic\Base\Model\NavigationGroup;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\LinkField\Models\ExternalLink;
+use SilverStripe\LinkField\Models\Link;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Validation\ValidationException;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Security\Member;
+use SilverStripe\Versioned\Versioned;
 
 /**
  * Class NavigationColumnTest.
@@ -150,5 +152,49 @@ class NavigationColumnTest extends SapphireTest
         $column->write();
 
         $this->assertFalse($link->isPublished());
+    }
+
+    /**
+     * Deleting a column deletes its groups through $cascade_deletes, and each group's
+     * onBeforeDelete() archives its links, so neither the group nor a published link survives.
+     *
+     * @return void
+     */
+    public function testDeletingAColumnDeletesItsGroupsAndArchivesTheirLinks(): void
+    {
+        $column = $this->objFromFixture(NavigationColumn::class, 'one');
+
+        $group = NavigationGroup::create(['Title' => 'Group In Column', 'NavigationColumnID' => $column->ID]);
+        $group->write();
+
+        $link = ExternalLink::create([
+            'LinkText' => 'Footer link',
+            'ExternalUrl' => 'https://example.test/footer',
+            'OwnerID' => $group->ID,
+            'OwnerClass' => NavigationGroup::class,
+            'OwnerRelation' => 'NavigationLinks',
+        ]);
+        $link->write();
+        $link->publishRecursive();
+        $this->assertTrue($link->isPublished(), 'Precondition: the link is live.');
+
+        $groupID = $group->ID;
+        $linkID = $link->ID;
+
+        Versioned::withVersionedMode(function () use ($column, $groupID, $linkID): void {
+            Versioned::set_stage(Versioned::DRAFT);
+
+            $column->delete();
+
+            $this->assertNull(NavigationGroup::get()->byID($groupID), 'The group must not survive its column.');
+            $this->assertNull(
+                Versioned::get_by_stage(Link::class, Versioned::DRAFT)->byID($linkID),
+                'The link must not survive its column on Draft.'
+            );
+            $this->assertNull(
+                Versioned::get_by_stage(Link::class, Versioned::LIVE)->byID($linkID),
+                'The link must not survive its column on Live.'
+            );
+        });
     }
 }
