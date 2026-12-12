@@ -72,6 +72,17 @@ class NavigationColumn extends DataObject
     ];
 
     /**
+     * Pinned so owning NavigationGroups does not make duplicate() copy them: with this left empty,
+     * RecursivePublishable::onBeforeDuplicate() falls back to the has_many/many_many entries of
+     * $owns. FileTracking is what that fallback produced before the column owned its groups.
+     *
+     * @var array
+     */
+    private static array $cascade_duplicates = [
+        'FileTracking',
+    ];
+
+    /**
      * Deleting a column deletes its groups; each group's onBeforeDelete() archives its links.
      *
      * @var array

@@ -1534,4 +1534,41 @@ class TemplateDataExtensionTest extends SapphireTest
 
         $this->assertTrue($link->isPublished(), 'The Settings save publishes the modal-only footer link.');
     }
+
+    /**
+     * Owning NavigationColumns does not make duplicate() copy them. RecursivePublishable's
+     * onBeforeDuplicate() falls back to $owns when cascade_duplicates is empty, so the extension
+     * pins cascade_duplicates to what that fallback produced before: social and utility links
+     * (and FileTracking) are still copied, columns are not.
+     */
+    public function testDuplicatingSiteConfigCopiesItsLinksButNotItsColumns(): void
+    {
+        $siteConfig = $this->objFromFixture(SiteConfig::class, 'default');
+
+        $column = NavigationColumn::create(['Title' => 'Footer Column', 'ConfigID' => $siteConfig->ID]);
+        $column->write();
+
+        SocialLink::create([
+            'LinkText' => 'Duplicated social link',
+            'SocialChannel' => 'facebook',
+            'ExternalUrl' => 'https://example.test/social',
+            'OwnerID' => $siteConfig->ID,
+            'OwnerClass' => SiteConfig::class,
+            'OwnerRelation' => 'SocialLinks',
+        ])->write();
+
+        $socialCount = $siteConfig->SocialLinks()->count();
+        $this->assertGreaterThan(0, $socialCount, 'Precondition: the SiteConfig has social links.');
+        $columnCount = NavigationColumn::get()->count();
+
+        $clone = $siteConfig->duplicate();
+
+        $this->assertSame(0, $clone->NavigationColumns()->count(), 'The clone has no columns.');
+        $this->assertSame($columnCount, NavigationColumn::get()->count(), 'No column was copied.');
+        $this->assertSame($socialCount, $clone->SocialLinks()->count(), 'Social links are copied, as before.');
+        $this->assertEqualsCanonicalizing(
+            ['FileTracking', 'SocialLinks', 'UtilityLinks'],
+            $siteConfig->config()->get('cascade_duplicates')
+        );
+    }
 }

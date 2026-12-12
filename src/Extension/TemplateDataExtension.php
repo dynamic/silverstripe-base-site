@@ -76,6 +76,19 @@ class TemplateDataExtension extends Extension
     ];
 
     /**
+     * Pinned so owning NavigationColumns does not make duplicate() copy them: with this left
+     * empty, RecursivePublishable::onBeforeDuplicate() falls back to the has_many/many_many
+     * entries of $owns. These are what that fallback produced before SiteConfig owned its columns.
+     *
+     * @var array
+     */
+    private static array $cascade_duplicates = [
+        'FileTracking',
+        'SocialLinks',
+        'UtilityLinks',
+    ];
+
+    /**
      * @var array
      */
     private static array $defaults = [

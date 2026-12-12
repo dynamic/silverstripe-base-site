@@ -194,4 +194,28 @@ class NavigationColumnTest extends SapphireTest
             );
         });
     }
+
+    /**
+     * Owning NavigationGroups does not make duplicate() copy them. RecursivePublishable's
+     * onBeforeDuplicate() falls back to $owns when cascade_duplicates is empty, so the column
+     * pins cascade_duplicates to what that fallback produced before it owned its groups.
+     *
+     * @return void
+     */
+    public function testDuplicatingAColumnDoesNotCopyItsGroups(): void
+    {
+        $column = $this->objFromFixture(NavigationColumn::class, 'one');
+
+        $group = NavigationGroup::create(['Title' => 'Group In Column', 'NavigationColumnID' => $column->ID]);
+        $group->write();
+
+        $groupCount = NavigationGroup::get()->count();
+        $clone = $column->duplicate();
+
+        $this->assertNotSame($column->ID, $clone->ID);
+        $this->assertSame(0, $clone->NavigationGroups()->count(), 'The clone has no groups.');
+        $this->assertSame($groupCount, NavigationGroup::get()->count(), 'No group was copied.');
+        $this->assertSame(1, $column->NavigationGroups()->count(), 'The original keeps its group.');
+        $this->assertSame(['FileTracking'], $column->config()->get('cascade_duplicates'));
+    }
 }
