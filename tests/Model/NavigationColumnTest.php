@@ -109,18 +109,12 @@ class NavigationColumnTest extends SapphireTest
     }
 
     /**
-     * Saving a NavigationColumn publishes nothing, and the primary reason is that the column
-     * has no publish hook at all: NavigationColumn neither uses PublishesOwnedRecords nor
-     * declares a write hook.
+     * Saving a NavigationColumn from code publishes nothing, because the column has no publish
+     * hook: NavigationColumn neither uses PublishesOwnedRecords nor declares a write hook.
      *
-     * The secondary reason matters only if a hook is added later. A column's effective $owns is
-     * just FileTracking (contributed by silverstripe/assets' FileLinkTracking, which is applied
-     * to every DataObject), and that relation records asset-shortcode usage, so it holds no
-     * rows for a navigation column. findOwned() walks each $owns entry through the relation of
-     * the same name, so it returns an empty list here even though one of the column's groups
-     * owns a draft link - a hook built on that traversal would publish nothing without
-     * 'NavigationGroups' being owned as well. The group-level hook covers the real editor paths,
-     * because GridFieldDetailForm_ItemRequest::onSave() calls write() on the group itself.
+     * The column does own its groups, so its findOwned() returns them and publishRecursive() on
+     * the column (or on a SiteConfig that owns its columns) reaches their links. Core calls that
+     * after a CMS save; a plain write() does not, so the link stays in draft here.
      *
      * @return void
      */
@@ -143,10 +137,13 @@ class NavigationColumnTest extends SapphireTest
         $this->assertSame(1, $column->NavigationGroups()->count());
         $this->assertSame(1, $group->NavigationLinks()->count());
 
-        $this->assertNotContains('NavigationGroups', $column->config()->get('owns'));
-        $this->assertContains('FileTracking', $column->config()->get('owns'));
+        $this->assertContains('NavigationGroups', $column->config()->get('owns'));
         $this->assertSame(0, $column->FileTracking()->count());
-        $this->assertSame([], $column->findOwned(false)->toArray());
+        $this->assertSame(
+            [$group->ID],
+            $column->findOwned(false)->column('ID'),
+            'The column owns exactly its group.'
+        );
 
         $column->Title = 'Column One Renamed';
         $column->write();

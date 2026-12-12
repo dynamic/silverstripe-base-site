@@ -62,6 +62,16 @@ class NavigationColumn extends DataObject
     );
 
     /**
+     * Owning its groups lets publishRecursive() on the column, or on a SiteConfig that owns its
+     * columns, reach each group's NavigationLinks through NavigationGroup's own $owns.
+     *
+     * @var array
+     */
+    private static array $owns = [
+        'NavigationGroups',
+    ];
+
+    /**
      * Deleting a column deletes its groups; each group's onBeforeDelete() archives its links.
      *
      * @var array

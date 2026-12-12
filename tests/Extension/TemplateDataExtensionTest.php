@@ -3,6 +3,8 @@
 namespace Dynamic\Base\Test\Extension;
 
 use Dynamic\Base\Extension\TemplateDataExtension;
+use Dynamic\Base\Model\NavigationColumn;
+use Dynamic\Base\Model\NavigationGroup;
 use Dynamic\Base\Model\SocialLink;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
@@ -1485,5 +1487,50 @@ class TemplateDataExtensionTest extends SapphireTest
             $liveLogo->FileHash,
             'Saving Site Settings publishes the draft edit of the logo: the new bytes go live.'
         );
+    }
+
+    /**
+     * #229: a footer link edited only in the link modal goes live on the next Site Settings save.
+     *
+     * LinkFieldController::save() writes a has_many Link alone, so nothing writes the group and
+     * the group's own publish hook never runs. The Settings save is what remains: core calls
+     * publishRecursive() on SiteConfig after it, and that walk reaches the link only through
+     * SiteConfig > NavigationColumns > NavigationGroups > NavigationLinks, every step an $owns
+     * entry. A plain write() from code does not reach it: the trait publishes one level of $owns
+     * and skips the unversioned columns.
+     */
+    public function testSettingsSavePublishesFooterLinkEditedOnlyInModal(): void
+    {
+        $siteConfig = $this->objFromFixture(SiteConfig::class, 'default');
+
+        $column = NavigationColumn::create(['Title' => 'Footer Column', 'ConfigID' => $siteConfig->ID]);
+        $column->write();
+
+        $group = NavigationGroup::create(['Title' => 'Footer Group', 'NavigationColumnID' => $column->ID]);
+        $group->write();
+
+        // Written after the group, and the group is not written again: what the link modal does.
+        $link = ExternalLink::create([
+            'LinkText' => 'Modal-only footer link',
+            'ExternalUrl' => 'https://example.test/modal-only',
+            'OwnerID' => $group->ID,
+            'OwnerClass' => NavigationGroup::class,
+            'OwnerRelation' => 'NavigationLinks',
+        ]);
+        $link->write();
+
+        $this->assertFalse($link->isPublished(), 'Precondition: the link is draft only.');
+
+        $siteConfig->write();
+
+        $this->assertFalse(
+            $link->isPublished(),
+            'A SiteConfig write() from code publishes one level of $owns and does not reach footer links.'
+        );
+
+        // What RecursivePublishableHandler::onAfterSave() calls after a Site Settings save.
+        $siteConfig->publishRecursive();
+
+        $this->assertTrue($link->isPublished(), 'The Settings save publishes the modal-only footer link.');
     }
 }
