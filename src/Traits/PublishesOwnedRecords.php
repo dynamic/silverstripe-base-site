@@ -19,8 +19,12 @@ use SilverStripe\Versioned\Versioned;
  * shared by the module's unversioned owners: SiteConfig (through TemplateDataExtension) and
  * NavigationGroup.
  *
- * Scope: one level of $owns, each owned child treated as a leaf. A consumer that owns records
- * which themselves declare $owns must revisit that check - see publishOwnedRecord().
+ * Scope: one level of $owns. A versioned owned child is treated as a leaf: its own modification
+ * check is shallow, so a consumer that owns versioned records which themselves declare $owns must
+ * revisit that check - see publishOwnedRecord(). An unversioned owned child is skipped, and its
+ * descendants with it, on a write from code: SiteConfig owns NavigationColumns, which own
+ * NavigationGroups and through them footer links, and none of those links is published here. Only
+ * core's publishRecursive() after a CMS save walks that chain.
  *
  * A consumer supplies the record through getOwnedRecordsOwner() and wires BOTH entry points,
  * because DataObject::write() reaches only one per save: onAfterSkippedWrite() (supplied here)
