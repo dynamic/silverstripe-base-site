@@ -318,6 +318,11 @@ class NavigationGroup extends DataObject
      * and a canPublish() on this class would be inert for the same reason - the check is made on
      * the Link, never on its owner. See dynamic/silverstripe-base-site#211.
      *
+     * A restriction here does not cover a Site Settings or NavigationColumn save: core's
+     * publishRecursive() walks SiteConfig > NavigationColumn > NavigationGroup > NavigationLinks
+     * without calling canPublish(), so those saves publish this group's draft links whoever saves.
+     * docs/en/index.md ("Footer navigation") documents it.
+     *
      * @param null $member
      *
      * @return bool

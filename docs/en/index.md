@@ -62,7 +62,8 @@ Footer navigation is a two-level chain: `SiteConfig` has many `NavigationColumn`
 which has many `NavigationGroup`s, and each group owns its `NavigationLinks`
 (`silverstripe/linkfield` `Link` records, which are versioned). `SiteConfig` owns its columns and
 each column owns its groups, so `publishRecursive()` on `SiteConfig` or on a column reaches every
-footer link beneath it.
+footer link beneath it (in the Draft reading mode; in the default Live mode a draft-only link is not
+found).
 
 Permissions on footer links are open. `NavigationGroup::canEdit()` returns `true` for every member,
 including none, and a `linkfield` `Link` resolves `canPublish()` through `canEdit()` to its owner -
@@ -73,6 +74,18 @@ overriding `NavigationGroup::canEdit()` in a descendant class: the publish check
 without consulting `extendedCan()`, so an Extension cannot override it either. Requiring a specific
 permission there is tracked as dynamic/silverstripe-base-site#211. The control that matters today is
 that the footer GridField sits under Site Settings.
+
+That override restricts the paths that ask the link, not every path that publishes it. A Site
+Settings save or a column save runs core's `publishRecursive()` down the `$owns` chain, which never
+calls `canPublish()`, so it publishes the draft links of every group beneath it, including groups
+the saving member cannot edit. With a restricted subclass, an editor who can edit Site Settings but
+not a given group still takes that group's draft links live by saving Settings for any reason. As
+shipped this grants nothing new: `NavigationGroup::canEdit()` returns `true` for everyone, and the
+logos, social links and utility links already publish the same way on a Settings save (see
+[Publishing on save](#publishing-on-save)). A project that restricts groups and needs the
+restriction to hold on those saves must also keep the cascade from reaching its groups, i.e. drop
+the `NavigationColumns` or `NavigationGroups` ownership described above, which returns modal-only
+link edits to needing a group save.
 
 Site-owned links are different - `SocialLink`s and the logos sit under `SiteConfig`, whose
 permissions are restrictive, so there the gate in
