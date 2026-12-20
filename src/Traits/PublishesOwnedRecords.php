@@ -19,9 +19,10 @@ use SilverStripe\Versioned\Versioned;
  * shared by the module's unversioned owners: SiteConfig (through TemplateDataExtension) and
  * NavigationGroup.
  *
- * Scope: one level of $owns. A versioned owned child is treated as a leaf: its own modification
- * check is shallow, so a consumer that owns versioned records which themselves declare $owns must
- * revisit that check - see publishOwnedRecord(). An unversioned owned child is skipped, and its
+ * Scope: one level of $owns is checked. A versioned owned child is published, with everything it
+ * owns, only when the child itself is modified. A change to just a record beneath it is not
+ * detected, so on a write from code that record stays in draft - see publishOwnedRecord(). An
+ * unversioned owned child is skipped, and its
  * descendants with it, on a write from code: SiteConfig owns NavigationColumns, which own
  * NavigationGroups and through them footer links, and none of those links is published here. Only
  * core's publishRecursive() after a CMS save walks that chain.
@@ -136,10 +137,19 @@ trait PublishesOwnedRecords
      * any of them, so the only entry in an effective list is that inherited FileTracking, and
      * FileTracking is filled from HTMLText shortcode usage, which a Link never has. findOwned()
      * therefore returns nothing for such a Link, and publishRecursive() publishes the link
-     * alone. Project or module config can add to a Link's $owns; the FileLink case is below.
+     * alone.
      *
-     * So a link's own target does not come live with it by default: publishing a SiteTreeLink leaves
-     * its Page in draft, which is the intent. A FileLink publishes its File only when
+     * Project or module config can add to a Link's $owns, and that Link is then not a leaf.
+     * Dynamic\Essentials\Extension\LinkExtension (dynamic/silverstripe-essentials-tools) adds Icon
+     * to every link type where a project applies it to Link, and
+     * dynamic/silverstripe-elemental-links adds File to FileLink. When such a link is itself
+     * modified, publishRecursive() publishes its owned records with it, and canPublish() is asked
+     * of the link only. When only the owned record is modified, the shallow check skips the link,
+     * so this trait leaves that record in draft; on a CMS save core's own publishRecursive() on the
+     * owner, which walks $owns recursively, still publishes it.
+     *
+     * As linkfield ships them, a link's own target does not come live with it: publishing a
+     * SiteTreeLink leaves its Page in draft, which is the intent. A FileLink publishes its File only when
      * FileLink.owns includes File. Essentials sites get that from
      * dynamic/silverstripe-elemental-links. A base-site install without that module does not, so
      * the File stays in draft and has to be published first; docs/en/index.md documents what the

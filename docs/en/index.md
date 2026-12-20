@@ -110,10 +110,18 @@ the group's own hook as well. A `write()` on `SiteConfig` or on a column from co
 trait publishes one level of `$owns` and skips the unversioned columns, and a column has no write
 hook.
 
-A link to a page publishes the link, not its target. A `SiteTreeLink` declares no `$owns` of its
-own - its effective list holds only the `FileTracking` entry every `DataObject` inherits - so the
-cascade's `findOwned()` finds nothing beneath it, and publishing a `SiteTreeLink` does not publish
-its `Page`. That is deliberate; linking to a page should not publish it.
+A link to a page publishes the link, not its target. `Page` is not in `SiteTreeLink`'s `$owns`, so
+publishing a `SiteTreeLink` does not publish its `Page`. That is deliberate; linking to a page should
+not publish it.
+
+A link does publish whatever its `$owns` includes. As `linkfield` ships them, links own nothing but
+the `FileTracking` entry every `DataObject` inherits, which is empty for a link. Config can add to
+that: where `Dynamic\Essentials\Extension\LinkExtension` (`dynamic/silverstripe-essentials-tools`) is
+applied to `Link`, every link type owns its `Icon`. An owned record goes live with its link when the
+link itself has draft changes, which includes choosing a different icon. When only the owned record
+has changed (the same icon file edited in Files, for example), a write from code skips the unmodified
+link and leaves that record in draft; a CMS save publishes it, because core's `publishRecursive()`
+walks the whole `$owns` chain.
 
 A `FileLink` publishes its `File` only when `FileLink.owns` includes `File`. Essentials sites get
 this from `dynamic/silverstripe-elemental-links`. A base-site install without that module does not,
