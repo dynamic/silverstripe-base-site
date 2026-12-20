@@ -38,7 +38,7 @@ class SeoExtension extends Extension
         }
     }
 
-    public function MetaComponents(&$tags)
+    public function updateMetaComponents(&$tags)
     {
         $metaLimit = $this->owner->config()->get('meta_description_character_limit')
             ?: static::META_CHAR_COUNT_MAX;
