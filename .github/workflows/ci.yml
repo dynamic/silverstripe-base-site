@@ -10,7 +10,9 @@ jobs:
     name: CI
     uses: silverstripe/gha-ci/.github/workflows/ci.yml@v3
     with:
-      # The generated matrix installs 6.x-dev. These legs test the CMS minors that sites run.
+      # The generated matrix tests 6.x-dev, plus the lowest supported minor (prefer-lowest).
+      # These legs pin the 6.2 and 6.3 minors. composer_require_extra makes the 6.3 leg fail
+      # if 6.3 cannot install; without it gha-ci falls back to 6.2 and the leg still passes.
       extra_jobs: |
         - php: '8.3'
           installer_version: 6.2.x-dev
@@ -18,5 +20,6 @@ jobs:
           name_suffix: cms-6-2
         - php: '8.5'
           installer_version: 6.3.x-dev
+          composer_require_extra: silverstripe/installer:6.3.x-dev
           phpunit: true
           name_suffix: cms-6-3
