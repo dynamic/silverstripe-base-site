@@ -136,7 +136,16 @@ trait PublishesOwnedRecords
      * any of them, so the only entry in an effective list is that inherited FileTracking, and
      * FileTracking is filled from HTMLText shortcode usage, which a Link never has. findOwned()
      * therefore returns nothing for such a Link, and publishRecursive() publishes the link
-     * alone. Project or module config can add to a Link's $owns; the FileLink case is below.
+     * alone.
+     *
+     * Project or module config can add to a Link's $owns, and that Link is then not a leaf.
+     * Dynamic\Essentials\Extension\LinkExtension (dynamic/silverstripe-essentials-tools) adds Icon
+     * to every link type where a project applies it to Link, and
+     * dynamic/silverstripe-elemental-links adds File to FileLink. When such a link is itself
+     * modified, publishRecursive() publishes its owned records with it, and canPublish() is asked
+     * of the link only. When only the owned record is modified, the shallow check skips the link,
+     * so this trait leaves that record in draft; on a CMS save core's own publishRecursive() on the
+     * owner, which walks $owns recursively, still publishes it.
      *
      * So a link's own target does not come live with it by default: publishing a SiteTreeLink leaves
      * its Page in draft, which is the intent. A FileLink publishes its File only when
