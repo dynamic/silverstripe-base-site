@@ -17,7 +17,7 @@ use SilverStripe\Dev\SapphireTest;
  * Covers the removal of the SearchContent fulltext field, its index and the
  * onBeforeWrite hook that populated it (issue #168), the deprecated
  * seoContentFields()/generateElementPreview() stubs kept until 9.0.0 (issue #221),
- * and guards the meta helpers that intentionally stay on the class.
+ * and the meta description shortening in updateMetaComponents() (issue #235).
  */
 class SeoExtensionTest extends SapphireTest
 {
@@ -210,8 +210,8 @@ class SeoExtensionTest extends SapphireTest
     }
 
     /**
-     * The limit counts neither spaces nor periods, so a description at the limit renders
-     * unchanged even when its full length is over it.
+     * The over-limit check counts neither spaces nor periods, so a description at the limit
+     * renders unchanged even when its full length is over it. The cut counts every character.
      */
     public function testSiteTreeRendersWithinLimitDescriptionUnchanged(): void
     {
