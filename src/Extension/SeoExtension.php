@@ -50,6 +50,7 @@ class SeoExtension extends Extension
         /**
          * https://stackoverflow.com/a/35653771
          *
+         * The check skips spaces and periods; LimitCharacters() counts every character.
          * preg_match_all() returns false on invalid UTF-8, which leaves the tag as core built it.
          */
         if ($description && preg_match_all('/[^ \.]/u', $description) > $metaLimit) {
