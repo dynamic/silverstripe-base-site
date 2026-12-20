@@ -8,4 +8,15 @@ on:
 jobs:
   ci:
     name: CI
-    uses: silverstripe/gha-ci/.github/workflows/ci.yml@v1
+    uses: silverstripe/gha-ci/.github/workflows/ci.yml@v3
+    with:
+      # The generated matrix installs 6.x-dev. These legs test the CMS minors that sites run.
+      extra_jobs: |
+        - php: '8.3'
+          installer_version: 6.2.x-dev
+          phpunit: true
+          name_suffix: cms-6-2
+        - php: '8.5'
+          installer_version: 6.3.x-dev
+          phpunit: true
+          name_suffix: cms-6-3
