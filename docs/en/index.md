@@ -118,9 +118,10 @@ A link does publish whatever its `$owns` includes. As `linkfield` ships them, li
 the `FileTracking` entry every `DataObject` inherits, which is empty for a link. Config can add to
 that: where `Dynamic\Essentials\Extension\LinkExtension` (`dynamic/silverstripe-essentials-tools`) is
 applied to `Link`, every link type owns its `Icon`. An owned record goes live with its link when the
-link itself has draft changes. When only the owned record has changed, a write from code skips the
-unmodified link and leaves that record in draft; a CMS save publishes it, because core's
-`publishRecursive()` walks the whole `$owns` chain.
+link itself has draft changes, which includes choosing a different icon. When only the owned record
+has changed (the same icon file edited in Files, for example), a write from code skips the unmodified
+link and leaves that record in draft; a CMS save publishes it, because core's `publishRecursive()`
+walks the whole `$owns` chain.
 
 A `FileLink` publishes its `File` only when `FileLink.owns` includes `File`. Essentials sites get
 this from `dynamic/silverstripe-elemental-links`. A base-site install without that module does not,

@@ -19,9 +19,10 @@ use SilverStripe\Versioned\Versioned;
  * shared by the module's unversioned owners: SiteConfig (through TemplateDataExtension) and
  * NavigationGroup.
  *
- * Scope: one level of $owns. A versioned owned child is treated as a leaf: its own modification
- * check is shallow, so a consumer that owns versioned records which themselves declare $owns must
- * revisit that check - see publishOwnedRecord(). An unversioned owned child is skipped, and its
+ * Scope: one level of $owns is checked. A versioned owned child is published, with everything it
+ * owns, only when the child itself is modified. A change to just a record beneath it is not
+ * detected, so on a write from code that record stays in draft - see publishOwnedRecord(). An
+ * unversioned owned child is skipped, and its
  * descendants with it, on a write from code: SiteConfig owns NavigationColumns, which own
  * NavigationGroups and through them footer links, and none of those links is published here. Only
  * core's publishRecursive() after a CMS save walks that chain.
@@ -147,8 +148,8 @@ trait PublishesOwnedRecords
      * so this trait leaves that record in draft; on a CMS save core's own publishRecursive() on the
      * owner, which walks $owns recursively, still publishes it.
      *
-     * So a link's own target does not come live with it by default: publishing a SiteTreeLink leaves
-     * its Page in draft, which is the intent. A FileLink publishes its File only when
+     * As linkfield ships them, a link's own target does not come live with it: publishing a
+     * SiteTreeLink leaves its Page in draft, which is the intent. A FileLink publishes its File only when
      * FileLink.owns includes File. Essentials sites get that from
      * dynamic/silverstripe-elemental-links. A base-site install without that module does not, so
      * the File stays in draft and has to be published first; docs/en/index.md documents what the
