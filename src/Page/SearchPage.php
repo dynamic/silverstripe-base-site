@@ -24,7 +24,7 @@ class SearchPage extends \Page
     /**
      * @var string
      */
-    private static $description = 'Website search. Searches Title and Content field of each page.';
+    private static $class_description = 'Website search. Searches Title and Content field of each page.';
 
     /**
      * @var array
