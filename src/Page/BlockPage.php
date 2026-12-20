@@ -27,7 +27,7 @@ class BlockPage extends \Page
     /**
      * @var string
      */
-    private static $description = 'Flexible layout page created using content blocks';
+    private static $class_description = 'Flexible layout page created using content blocks';
 
     /**
      * @var string

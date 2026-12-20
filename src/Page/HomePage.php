@@ -35,7 +35,7 @@ class HomePage extends \Page
     /**
      * @var string
      */
-    private static $description = 'Home page for your website';
+    private static $class_description = 'Home page for your website';
 
     /**
      * @var array

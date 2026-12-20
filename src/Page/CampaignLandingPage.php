@@ -27,7 +27,7 @@ class CampaignLandingPage extends \Page
     /**
      * @var string
      */
-    private static $description = 'Create a landing page for your marketing campaign';
+    private static $class_description = 'Create a landing page for your marketing campaign';
 
     /**
      * @var string
