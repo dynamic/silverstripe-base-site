@@ -7,6 +7,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
 use SilverStripe\CMS\Model\SiteTree;
+use SilverStripe\CMS\Model\VirtualPage;
 use SilverStripe\Dev\Deprecation;
 use SilverStripe\Dev\SapphireTest;
 
@@ -21,9 +22,7 @@ use SilverStripe\Dev\SapphireTest;
 class SeoExtensionTest extends SapphireTest
 {
     /**
-     * Set for consistency with the other PHPUnit test classes in this module, most of
-     * which get a temp database through their fixture file. Nothing in this class writes
-     * to the database.
+     * The virtual page test writes its pages; the other tests need no database.
      */
     protected $usesDatabase = true;
 
@@ -249,6 +248,59 @@ class SeoExtensionTest extends SapphireTest
         $padding = str_repeat('a', SeoExtension::META_CHAR_COUNT_MAX - strlen($start));
 
         $this->assertDescriptionTag('Fish &amp; &quot;chips&quot; ' . $padding . '…', $page);
+    }
+
+    /**
+     * A virtual page shows its source page's current description, so the shortened text must
+     * come from there too, not from the copy stored when the virtual page was last saved.
+     */
+    public function testVirtualPageRendersShortenedSourceDescription(): void
+    {
+        $source = SiteTree::create();
+        $source->Title = 'Source';
+        $source->MetaDescription = 'An earlier short description';
+        $source->write();
+
+        $virtual = VirtualPage::create();
+        $virtual->CopyContentFromID = $source->ID;
+        $virtual->write();
+
+        $start = 'Fish & "chips" ';
+        $source->MetaDescription = $start . str_repeat('a', 200);
+        $source->write();
+        $padding = str_repeat('a', SeoExtension::META_CHAR_COUNT_MAX - strlen($start));
+
+        $this->assertDescriptionTag(
+            'Fish &amp; &quot;chips&quot; ' . $padding . '…',
+            VirtualPage::get()->byID($virtual->ID)
+        );
+    }
+
+    /**
+     * The limit counts characters, not bytes: 155 two-byte letters are within it.
+     */
+    public function testDescriptionLimitCountsMultibyteCharacters(): void
+    {
+        $page = SiteTree::create();
+        // Spaces take the full length over the limit, so a byte count would shorten this.
+        $description = str_repeat('éééé ', 38) . 'ééé';
+        $page->MetaDescription = $description;
+        $this->assertDescriptionTag($description, $page);
+
+        $page->MetaDescription = str_repeat('é', SeoExtension::META_CHAR_COUNT_MAX + 1);
+        $this->assertDescriptionTag(str_repeat('é', SeoExtension::META_CHAR_COUNT_MAX) . '…', $page);
+    }
+
+    /**
+     * Invalid UTF-8 cannot be counted, so the tag core built is left alone.
+     */
+    public function testInvalidUtf8DescriptionIsLeftAsCoreBuiltIt(): void
+    {
+        $page = SiteTree::create();
+        $description = "\xC3" . str_repeat('a', 200);
+        $page->MetaDescription = $description;
+
+        $this->assertSame($description, $page->MetaComponents()['description']['attributes']['content']);
     }
 
     /**
