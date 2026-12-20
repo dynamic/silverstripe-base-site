@@ -17,22 +17,24 @@ use Symfony\Component\Console\Input\InputInterface;
  * Archives footer Link records whose owning NavigationGroup no longer exists.
  *
  * NavigationGroup::onBeforeDelete() archives a group's links with the group. Groups deleted before
- * that hook existed left their links behind with an OwnerID that points at nothing, and those rows
- * are awkward to remove through the CMS because Link's permission checks rely on the owner. Run
- * once after upgrading; running it again is safe and reports 0.
+ * that hook existed left their links behind with an OwnerID that points at nothing, and the CMS no
+ * longer reaches those rows, because footer links are edited from their group's form. Run once after
+ * upgrading; running it again is safe and archives nothing further.
  *
  *     vendor/bin/sake tasks:remove-orphaned-navigation-links
  *
  * A link is archived only when every stage it exists on, Draft and Live, has an OwnerClass of
  * NavigationGroup or a descendant and a non-zero OwnerID with no NavigationGroup row. An owner row
- * counts as existing whichever class in that hierarchy it has, since has_many matches links to
- * their group the same way. Links owned by any other class are never touched.
+ * counts as existing whichever class in that hierarchy it has: the group's has_many matches links
+ * recorded under a descendant class, and Link::Owner() finds a group of a descendant class, so a
+ * mismatch either way can still be a link in use. Links owned by any other class are never touched.
  *
  * Two kinds of link are left in place and counted in the output for a person to review:
  * - an OwnerID of 0, which records that no group was ever attached rather than that one was deleted;
  * - an orphan on one stage whose row on the other stage is not, because archiving removes both.
  *
- * Archiving keeps the link's version history.
+ * Archiving keeps the link's version history. A project that has removed Versioned from Link has no
+ * history to keep, and its orphans are deleted outright.
  */
 class RemoveOrphanedNavigationLinksTask extends BuildTask
 {

@@ -6,9 +6,12 @@ use Dynamic\Base\Model\NavigationGroup;
 use Dynamic\Base\Tasks\RemoveOrphanedNavigationLinksTask;
 use Dynamic\Base\Test\Model\DenyEditNavigationGroupStub;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SilverStripe\Core\Extension;
 use SilverStripe\Dev\SapphireTest;
+use SilverStripe\Dev\TestOnly;
 use SilverStripe\LinkField\Models\ExternalLink;
 use SilverStripe\LinkField\Models\Link;
+use SilverStripe\ORM\Queries\SQLSelect;
 use SilverStripe\PolyExecution\PolyOutput;
 use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\Versioned\Versioned;
@@ -176,6 +179,12 @@ class RemoveOrphanedNavigationLinksTaskTest extends SapphireTest
         $this->assertStages($published, false, false, 'The published orphan is gone');
         $this->assertStages($draftOnly, false, false, 'The draft-only orphan is gone');
         $this->assertStages($liveOnly, false, false, 'The live-only orphan is gone');
+        foreach ([$published, $draftOnly, $liveOnly] as $orphan) {
+            $version = Versioned::get_latest_version(Link::class, $orphan->ID);
+            $this->assertNotNull($version, 'An archived link keeps its version history');
+            $this->assertSame('https://example.test/footer', $version->ExternalUrl);
+        }
+
         $this->assertStages($healthy, true, true, 'The healthy link is untouched');
         $this->assertStages($otherOwner, true, true, 'A link with another owner class is untouched');
     }
@@ -245,10 +254,55 @@ class RemoveOrphanedNavigationLinksTaskTest extends SapphireTest
         $otherOwnerDraft->OwnerClass = SiteConfig::class;
         $otherOwnerDraft->write();
 
-        $this->assertTaskReports(0, 0, 3);
+        $unattachedDraft = $this->createLink(NavigationGroup::class, self::MISSING_ID, true);
+        $unattachedDraft->OwnerID = 0;
+        $unattachedDraft->write();
+
+        $this->assertTaskReports(0, 0, 4);
 
         $this->assertStages($healthyDraft, true, true, 'Owned on Draft, orphaned on Live');
         $this->assertStages($healthyLive, true, true, 'Orphaned on Draft, owned on Live');
         $this->assertStages($otherOwnerDraft, true, true, 'Other owner on Draft, orphaned on Live');
+        $this->assertStages($unattachedDraft, true, true, 'No owner ID on Draft, orphaned on Live');
+    }
+
+    /**
+     * A project extension that filters NavigationGroup queries must not make the links of a group it
+     * hides look orphaned.
+     *
+     * @return void
+     */
+    public function testKeepsLinksOfAGroupHiddenFromTheOrm(): void
+    {
+        $group = $this->createGroup();
+        $link = $this->createLink(NavigationGroup::class, $group->ID, true);
+        $orphan = $this->createLink(NavigationGroup::class, self::MISSING_ID, true);
+
+        NavigationGroup::add_extension(HideNavigationGroupsExtension::class);
+        $this->assertNull(
+            NavigationGroup::get()->byID($group->ID),
+            'Precondition: the group is hidden from ORM queries.'
+        );
+
+        $this->assertTaskReports(1);
+
+        $this->assertStages($link, true, true, 'The link of the hidden group is untouched');
+        $this->assertStages($orphan, false, false, 'The orphan is gone');
+    }
+}
+
+/**
+ * Hides every NavigationGroup from ORM queries, as a tenant or access filter would.
+ */
+// phpcs:ignore PSR1.Classes.ClassDeclaration.MultipleClasses
+class HideNavigationGroupsExtension extends Extension implements TestOnly
+{
+    /**
+     * @param SQLSelect $query
+     * @return void
+     */
+    protected function augmentSQL(SQLSelect $query): void
+    {
+        $query->addWhere('1 = 0');
     }
 }
