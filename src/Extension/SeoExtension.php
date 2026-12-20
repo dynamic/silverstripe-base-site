@@ -9,6 +9,7 @@ use SilverStripe\CMS\Model\VirtualPage;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Core\Extension;
 use SilverStripe\Dev\Deprecation;
+use SilverStripe\ORM\FieldType\DBField;
 
 /**
  * Class SeoExtension
@@ -43,14 +44,19 @@ class SeoExtension extends Extension
         $metaLimit = $this->owner->config()->get('meta_description_character_limit')
             ?: static::META_CHAR_COUNT_MAX;
 
+        // Not dbObject(): on a VirtualPage that reads the page's own stored copy, not the source page's value.
+        $description = $this->owner->MetaDescription;
+
         /**
          * https://stackoverflow.com/a/35653771
+         *
+         * preg_match_all() returns false on invalid UTF-8, which leaves the tag as core built it.
          */
-        if ($this->owner->MetaDescription && preg_match_all('/[^ \.]/', $this->owner->MetaDescription) > $metaLimit) {
+        if ($description && preg_match_all('/[^ \.]/u', $description) > $metaLimit) {
             $tags['description'] = [
                 'attributes' => [
                     'name' => 'description',
-                    'content' => $this->owner->dbObject('MetaDescription')->LimitCharacters($metaLimit),
+                    'content' => DBField::create_field('Text', $description)->LimitCharacters($metaLimit),
                 ],
             ];
         }
