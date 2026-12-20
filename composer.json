@@ -16,12 +16,12 @@
     "require": {
         "php": "^8.3",
         "axllent/silverstripe-email-obfuscator": "^2",
-        "dnadesign/silverstripe-elemental": "^6",
+        "dnadesign/silverstripe-elemental": "^6.2",
         "dynamic/silverstripe-site-tools": "^6",
         "jonom/silverstripe-betternavigator": "^7",
         "jonom/silverstripe-text-target-length": "^2",
         "silverstripe/linkfield": "^5.0",
-        "silverstripe/recipe-cms": "^6",
+        "silverstripe/recipe-cms": "^6.2",
         "silverstripe/sharedraftcontent": "^4",
         "tractorcow/silverstripe-robots": "^5",
         "wilr/silverstripe-googlesitemaps": "^4"
