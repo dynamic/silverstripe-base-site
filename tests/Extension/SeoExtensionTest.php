@@ -23,8 +23,7 @@ class SeoExtensionTest extends SapphireTest
     /**
      * Set for consistency with the other PHPUnit test classes in this module, most of
      * which get a temp database through their fixture file. Nothing in this class writes
-     * to the database: the reflection and deprecation tests need no connection, and
-     * neither does MetaComponents(), which truncates through DBString::Plain().
+     * to the database.
      */
     protected $usesDatabase = true;
 
@@ -164,10 +163,10 @@ class SeoExtensionTest extends SapphireTest
     }
 
     /**
-     * The retained behaviour: MetaComponents() still shortens an over-long MetaDescription
+     * updateMetaComponents() shortens an over-long MetaDescription
      * and leaves a short one alone.
      */
-    public function testMetaComponentsStillTruncatesLongDescription(): void
+    public function testUpdateMetaComponentsTruncatesLongDescription(): void
     {
         $page = new SiteTree();
         $long = str_repeat('a', 200);
@@ -184,7 +183,7 @@ class SeoExtensionTest extends SapphireTest
                 ],
             ],
         ];
-        $extension->MetaComponents($tags);
+        $extension->updateMetaComponents($tags);
 
         $content = $tags['description']['attributes']['content'];
         $this->assertNotSame($long, $content);
@@ -193,8 +192,74 @@ class SeoExtensionTest extends SapphireTest
         // An empty tag set and a short description must both be left untouched.
         $shortTags = [];
         $page->MetaDescription = 'A short description.';
-        $extension->MetaComponents($shortTags);
+        $extension->updateMetaComponents($shortTags);
         $this->assertSame([], $shortTags);
+    }
+
+    /**
+     * SiteTree itself must reach the hook: an over-limit description is cut to the limit plus
+     * an ellipsis, in both the component array and the rendered tag.
+     */
+    public function testSiteTreeRendersShortenedDescription(): void
+    {
+        $page = SiteTree::create();
+        $page->MetaDescription = str_repeat('a', SeoExtension::META_CHAR_COUNT_MAX + 1);
+        $expected = str_repeat('a', SeoExtension::META_CHAR_COUNT_MAX) . '…';
+
+        $this->assertSame($expected, $page->MetaComponents()['description']['attributes']['content']);
+        $this->assertDescriptionTag($expected, $page);
+    }
+
+    /**
+     * The limit counts neither spaces nor periods, so a description at the limit renders
+     * unchanged even when its full length is over it.
+     */
+    public function testSiteTreeRendersWithinLimitDescriptionUnchanged(): void
+    {
+        $page = SiteTree::create();
+        $description = str_repeat('aaaa. ', 38) . 'aaa';
+        $this->assertSame(SeoExtension::META_CHAR_COUNT_MAX, substr_count($description, 'a'));
+        $page->MetaDescription = $description;
+
+        $this->assertSame($description, $page->MetaComponents()['description']['attributes']['content']);
+        $this->assertDescriptionTag($description, $page);
+    }
+
+    /**
+     * A project sets its own limit with meta_description_character_limit on the page class.
+     */
+    public function testSiteTreeUsesConfiguredDescriptionLimit(): void
+    {
+        SiteTree::config()->set('meta_description_character_limit', 10);
+        $page = SiteTree::create();
+        $page->MetaDescription = 'abcdefghijk';
+
+        $this->assertDescriptionTag('abcdefghij…', $page);
+    }
+
+    /**
+     * HTML::createTag() escapes the attribute, so the shortened value must be handed over raw:
+     * escaped exactly once, and never cut inside an entity.
+     */
+    public function testShortenedDescriptionIsEscapedOnce(): void
+    {
+        $page = SiteTree::create();
+        $start = 'Fish & "chips" ';
+        $page->MetaDescription = $start . str_repeat('a', 200);
+        $padding = str_repeat('a', SeoExtension::META_CHAR_COUNT_MAX - strlen($start));
+
+        $this->assertDescriptionTag('Fish &amp; &quot;chips&quot; ' . $padding . '…', $page);
+    }
+
+    /**
+     * Assert that MetaTags() renders exactly one description tag, with this escaped content.
+     */
+    private function assertDescriptionTag(string $escapedContent, SiteTree $page): void
+    {
+        $html = $page->MetaTags();
+
+        $this->assertSame(1, substr_count($html, 'name="description"'));
+        $this->assertStringContainsString('<meta name="description" content="' . $escapedContent . '">', $html);
     }
 
     /**
